@@ -1,0 +1,6 @@
+{
+  "name": "وكيلي الخاص — المساعد الشخصي الذكي",
+  "description": "وكيل ذكاء اصطناعي شخصي خاص بك وحدك لإدارة الذاكرة الشخصية، المهام، الملاحظات، والمحادثات.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
