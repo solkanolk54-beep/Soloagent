@@ -459,7 +459,11 @@ function AppContent() {
         }
 
         if (!response.ok) {
-          throw new Error(payload.error || 'تعذر الحصول على رد من الوكيل.');
+          const fallbackMessage =
+            response.status === 404
+              ? 'مسار خدمة الوكيل (/api/agent/chat) غير متاح حاليًا (404).'
+              : `تعذر الحصول على رد من الوكيل (رمز الحالة ${response.status}).`;
+          throw new Error(payload.error || fallbackMessage);
         }
 
         const replyText = payload.reply?.trim() || 'تم استلام رسالتك.';

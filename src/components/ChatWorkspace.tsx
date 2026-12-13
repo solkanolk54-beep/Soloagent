@@ -103,9 +103,9 @@ export function ChatWorkspace({
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 h-full lg:min-h-[620px]">
       <section
         aria-label="سجل المحادثات"
-        className="lg:col-span-3 bg-white dark:bg-[#12151b] border border-stone-200/90 dark:border-white/[0.08] rounded-2xl p-4 flex flex-col justify-between gap-4 max-h-[190px] lg:max-h-[calc(100vh-156px)]"
+        className="lg:col-span-3 bg-white dark:bg-[#12151b] border border-stone-200/90 dark:border-white/[0.08] rounded-2xl p-3.5 lg:p-4 flex flex-col justify-between gap-2.5 lg:gap-4 max-h-[224px] lg:max-h-[calc(100vh-156px)] overflow-hidden"
       >
-        <div className="flex flex-col gap-3 min-h-0 flex-1">
+        <div className="flex flex-col gap-2.5 lg:gap-3 min-h-0 flex-1 overflow-hidden">
           <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-stone-100 dark:border-white/[0.06]">
             <h2 className="text-sm font-semibold text-stone-900 dark:text-white">المحادثات</h2>
             <button

@@ -14,6 +14,7 @@ import {
   validateToolMutation,
 } from './agentLogic';
 import type { PersonalMemory, PersonalNote, PersonalTask } from './types';
+import { handleAgentChatRequest, hasConfiguredGeminiKey } from '../server/agentChatHandler';
 
 test('sanitizeMemoryInput rejects empty strings and clamps long facts', () => {
   const emptyRes = sanitizeMemoryInput({ fact: '   ' });
@@ -210,4 +211,18 @@ test('formatFirebaseAuthError diagnoses unauthorized-domain and mobile popup err
   const unknownErr = formatFirebaseAuthError({ code: 'auth/internal-error' });
   assert.ok(unknownErr);
   assert.match(unknownErr.message, /auth\/internal-error/);
+});
+
+test('handleAgentChatRequest validates empty messages and missing API keys cleanly', async () => {
+  assert.equal(hasConfiguredGeminiKey({}), false);
+  assert.equal(hasConfiguredGeminiKey({ GEMINI_API_KEY: 'MY_GEMINI_API_KEY' }), false);
+  assert.equal(hasConfiguredGeminiKey({ GEMINI_API_KEY: 'test-key-value' }), true);
+
+  const emptyRes = await handleAgentChatRequest({ message: '   ' }, { GEMINI_API_KEY: 'test-key' });
+  assert.equal(emptyRes.status, 400);
+
+  const missingKeyRes = await handleAgentChatRequest({ message: 'مرحبًا' }, {});
+  assert.equal(missingKeyRes.status, 503);
+  assert.equal(missingKeyRes.body.code, 'MISSING_API_KEY');
+  assert.match(String(missingKeyRes.body.error), /GEMINI_API_KEY/);
 });
