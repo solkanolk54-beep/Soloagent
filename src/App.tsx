@@ -25,11 +25,13 @@ import {
   BLUEPRINT_LIMITS,
   clampText,
   computePersonalStats,
+  formatFirebaseAuthError,
   formatMutationSummary,
   sanitizeMemoryInput,
   sanitizeNoteInput,
   sanitizeProfileSettings,
   sanitizeTaskInput,
+  type AuthErrorDetails,
 } from './domain/agentLogic';
 import type {
   AgentMutation,
@@ -46,7 +48,13 @@ import type {
   TaskStatus,
   ToneStyle,
 } from './domain/types';
-import { auth, signInWithGoogle, signOutAccount } from './lib/firebase';
+import {
+  auth,
+  consumeGoogleRedirectResult,
+  firebaseProjectId,
+  signInWithGoogle,
+  signOutAccount,
+} from './lib/firebase';
 import {
   appendChatMessage,
   applyAgentMutationsToFirestore,
@@ -109,6 +117,7 @@ function AppContent() {
   });
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [authErrorDetails, setAuthErrorDetails] = useState<AuthErrorDetails | null>(null);
 
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
@@ -147,6 +156,14 @@ function AppContent() {
     const unsub = onAuthStateChanged(auth, (user) => {
       setFirebaseUser(user);
       setAuthReady(true);
+    });
+    consumeGoogleRedirectResult().catch((err) => {
+      const host = typeof window !== 'undefined' ? window.location.hostname : '';
+      const details = formatFirebaseAuthError(err, host, firebaseProjectId);
+      if (details) {
+        setAuthErrorDetails(details);
+        setAuthError(details.message);
+      }
     });
     return unsub;
   }, []);
@@ -234,13 +251,16 @@ function AppContent() {
 
   const handleSignInGoogle = async () => {
     setAuthError(null);
+    setAuthErrorDetails(null);
     setAuthLoading(true);
     try {
       await signInWithGoogle();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      if (!msg.includes('popup-closed-by-user')) {
-        setAuthError('تعذر إتمام تسجيل الدخول عبر Google. حاول مرة أخرى أو استخدم وضع المعاينة المحلية.');
+      const host = typeof window !== 'undefined' ? window.location.hostname : '';
+      const details = formatFirebaseAuthError(err, host, firebaseProjectId);
+      if (details) {
+        setAuthErrorDetails(details);
+        setAuthError(details.message);
       }
     } finally {
       setAuthLoading(false);
@@ -249,6 +269,7 @@ function AppContent() {
 
   const handleEnterPreview = () => {
     setAuthError(null);
+    setAuthErrorDetails(null);
     setIsPreviewMode(true);
   };
 
@@ -739,6 +760,7 @@ function AppContent() {
         onEnterPreview={handleEnterPreview}
         loading={authLoading}
         error={authError}
+        errorDetails={authErrorDetails}
       />
     );
   }

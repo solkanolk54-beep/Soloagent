@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ArrowLeft, Lock, LogIn, ShieldCheck, Sparkles, UserCheck } from 'lucide-react';
+import { ArrowLeft, Check, Copy, ExternalLink, Lock, LogIn, ShieldCheck, Sparkles, UserCheck } from 'lucide-react';
+import type { AuthErrorDetails } from '../domain/agentLogic';
 import { HERO_IMAGE_PATH, MaqamLogoMark } from './BrandMark';
 
 interface AuthGateProps {
@@ -7,10 +8,22 @@ interface AuthGateProps {
   onEnterPreview: () => void;
   loading: boolean;
   error: string | null;
+  errorDetails?: AuthErrorDetails | null;
 }
 
-export function AuthGate({ onSignInGoogle, onEnterPreview, loading, error }: AuthGateProps) {
+export function AuthGate({ onSignInGoogle, onEnterPreview, loading, error, errorDetails }: AuthGateProps) {
   const [heroFailed, setHeroFailed] = useState(false);
+  const [copiedHost, setCopiedHost] = useState(false);
+
+  const handleCopyHost = async (host: string) => {
+    try {
+      await navigator.clipboard.writeText(host);
+      setCopiedHost(true);
+      setTimeout(() => setCopiedHost(false), 2000);
+    } catch {
+      // Clipboard may be unavailable in restricted contexts
+    }
+  };
 
   return (
     <div className="min-h-screen bg-[#f6f6f4] dark:bg-[#0b0d10] text-stone-900 dark:text-stone-100 flex flex-col justify-between">
@@ -79,9 +92,36 @@ export function AuthGate({ onSignInGoogle, onEnterPreview, loading, error }: Aut
           {error && (
             <div
               role="alert"
-              className="p-3.5 text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-xl"
+              className="p-4 text-sm text-red-800 dark:text-red-200 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-xl space-y-3"
             >
-              {error}
+              <p className="leading-relaxed">{error}</p>
+              {errorDetails?.isUnauthorizedDomain && (
+                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-red-200/70 dark:border-red-800/60">
+                  {errorDetails.hostname && (
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyHost(errorDetails.hostname!)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-white dark:bg-[#12151b] text-stone-900 dark:text-stone-100 border border-red-200 dark:border-red-800/70 rounded-lg hover:bg-stone-50 dark:hover:bg-white/[0.06] transition-colors whitespace-nowrap shrink-0"
+                    >
+                      {copiedHost ? <Check className="w-3.5 h-3.5 text-emerald-700" /> : <Copy className="w-3.5 h-3.5" />}
+                      <span dir="ltr" className="font-mono">
+                        {errorDetails.hostname}
+                      </span>
+                    </button>
+                  )}
+                  {errorDetails.projectId && (
+                    <a
+                      href={`https://console.firebase.google.com/project/${errorDetails.projectId}/authentication/settings`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-stone-900 text-white dark:bg-emerald-700 rounded-lg hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
+                    >
+                      <span>فتح إعدادات Authorized domains</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  )}
+                </div>
+              )}
             </div>
           )}
 

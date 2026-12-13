@@ -5,6 +5,7 @@ import {
   buildPersonalAgentSystemPrompt,
   computePersonalStats,
   filterAndSortTasks,
+  formatFirebaseAuthError,
   formatMutationSummary,
   sanitizeMemoryInput,
   sanitizeNoteInput,
@@ -185,4 +186,28 @@ test('filterAndSortTasks and computePersonalStats compute accurate counts and or
     notesCount: 1,
     pinnedNotesCount: 1,
   });
+});
+
+test('formatFirebaseAuthError diagnoses unauthorized-domain and mobile popup errors cleanly', () => {
+  assert.equal(formatFirebaseAuthError({ code: 'auth/popup-closed-by-user' }), null);
+
+  const domainErr = formatFirebaseAuthError(
+    { code: 'auth/unauthorized-domain', message: 'Firebase: Error (auth/unauthorized-domain).' },
+    'soloagent-sigma.vercel.app',
+    'aqueous-conduit-7ds98',
+  );
+  assert.ok(domainErr);
+  assert.equal(domainErr.isUnauthorizedDomain, true);
+  assert.equal(domainErr.hostname, 'soloagent-sigma.vercel.app');
+  assert.match(domainErr.message, /soloagent-sigma\.vercel\.app/);
+  assert.match(domainErr.message, /Authorized domains/);
+
+  const popupErr = formatFirebaseAuthError({ message: 'Firebase: Error (auth/popup-blocked).' });
+  assert.ok(popupErr);
+  assert.equal(popupErr.isUnauthorizedDomain, false);
+  assert.equal(popupErr.code, 'auth/popup-blocked');
+
+  const unknownErr = formatFirebaseAuthError({ code: 'auth/internal-error' });
+  assert.ok(unknownErr);
+  assert.match(unknownErr.message, /auth\/internal-error/);
 });

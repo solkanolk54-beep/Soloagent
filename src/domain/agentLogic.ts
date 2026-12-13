@@ -454,3 +454,97 @@ export function formatMutationSummary(mutations: AgentMutation[]): string {
   });
   return labels.join(' · ').slice(0, BLUEPRINT_LIMITS.actionsSummaryMax);
 }
+
+export interface AuthErrorDetails {
+  code: string;
+  message: string;
+  isUnauthorizedDomain: boolean;
+  hostname?: string;
+  projectId?: string;
+}
+
+export function formatFirebaseAuthError(
+  error: unknown,
+  hostname?: string,
+  projectId?: string,
+): AuthErrorDetails | null {
+  const errObj = error && typeof error === 'object' ? (error as { code?: unknown; message?: unknown }) : {};
+  const rawCode = typeof errObj.code === 'string' ? errObj.code : '';
+  const rawMsg = error instanceof Error ? error.message : typeof errObj.message === 'string' ? errObj.message : String(error ?? '');
+
+  const codeMatch = rawCode || rawMsg.match(/\((auth\/[a-z0-9-]+)\)/i)?.[1] || '';
+  const code = codeMatch.toLowerCase();
+
+  if (code === 'auth/popup-closed-by-user' || code === 'auth/user-cancelled') {
+    return null;
+  }
+
+  const host = hostname?.trim();
+
+  if (code === 'auth/unauthorized-domain' || rawMsg.includes('unauthorized-domain')) {
+    const domainPart = host ? ` (${host})` : '';
+    return {
+      code: 'auth/unauthorized-domain',
+      isUnauthorizedDomain: true,
+      hostname: host,
+      projectId,
+      message: `النطاق الحالي${domainPart} غير مُصرّح به بعد في إعدادات Firebase Authentication. أضِف النطاق إلى قائمة Authorized domains في لوحة Firebase ليتمكّن المتصفح من إتمام تسجيل الدخول عبر Google.`,
+    };
+  }
+
+  if (code === 'auth/popup-blocked' || rawMsg.includes('popup-blocked')) {
+    return {
+      code: 'auth/popup-blocked',
+      isUnauthorizedDomain: false,
+      message: 'حظر المتصفح نافذة تسجيل الدخول المنبثقة. اسمح بالنوافذ المنبثقة لهذا الموقع ثم أعد المحاولة.',
+    };
+  }
+
+  if (code === 'auth/cancelled-popup-request') {
+    return {
+      code: 'auth/cancelled-popup-request',
+      isUnauthorizedDomain: false,
+      message: 'تم إلغاء طلب تسجيل الدخول السابق. اضغط على زر الدخول مرة واحدة وانتظر إتمام النافذة.',
+    };
+  }
+
+  if (code === 'auth/operation-not-allowed') {
+    return {
+      code: 'auth/operation-not-allowed',
+      isUnauthorizedDomain: false,
+      message: 'مزود تسجيل الدخول عبر Google غير مفعّل في مشروع Firebase الحالي.',
+    };
+  }
+
+  if (code === 'auth/network-request-failed') {
+    return {
+      code: 'auth/network-request-failed',
+      isUnauthorizedDomain: false,
+      message: 'تعذر الاتصال بخدمة المصادقة. تحقّق من اتصالك بالإنترنت ثم أعد المحاولة.',
+    };
+  }
+
+  if (code === 'auth/web-storage-unsupported') {
+    return {
+      code: 'auth/web-storage-unsupported',
+      isUnauthorizedDomain: false,
+      message: 'المتصفح يعطّل تخزين الجلسات أو ملفات تعريف الارتباط اللازمة لتسجيل الدخول.',
+    };
+  }
+
+  if (code === 'auth/too-many-requests') {
+    return {
+      code: 'auth/too-many-requests',
+      isUnauthorizedDomain: false,
+      message: 'محاولات دخول متكررة خلال وقت قصير. انتظر قليلًا ثم حاول مجددًا.',
+    };
+  }
+
+  const codeSuffix = code ? ` (${code})` : '';
+  return {
+    code: code || 'auth/unknown',
+    isUnauthorizedDomain: false,
+    message: `تعذر إتمام تسجيل الدخول عبر Google${codeSuffix}. حاول مرة أخرى أو استخدم وضع المعاينة المحلية.`,
+  };
+}
+
