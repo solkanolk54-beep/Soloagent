@@ -452,17 +452,24 @@ function AppContent() {
           mutations?: AgentMutation[];
           error?: string;
         } = {};
-        try {
-          payload = (await response.json()) as typeof payload;
-        } catch {
-          payload = {};
+        const rawTextBody = await response.text();
+        if (rawTextBody.trim()) {
+          try {
+            payload = JSON.parse(rawTextBody) as typeof payload;
+          } catch {
+            payload = {};
+          }
         }
 
         if (!response.ok) {
-          const fallbackMessage =
-            response.status === 404
-              ? 'مسار خدمة الوكيل (/api/agent/chat) غير متاح حاليًا (404).'
-              : `تعذر الحصول على رد من الوكيل (رمز الحالة ${response.status}).`;
+          let fallbackMessage = `تعذر الحصول على رد من الوكيل (رمز الحالة ${response.status}).`;
+          if (response.status === 404) {
+            fallbackMessage = 'مسار خدمة الوكيل (/api/agent/chat) غير متاح على الخادم (404). تأكد من نشر مجلد api على Vercel.';
+          } else if (response.status === 504) {
+            fallbackMessage = 'انتهت مهلة استجابة الخادم (504). أعد المحاولة مرة أخرى.';
+          } else if (response.status >= 500) {
+            fallbackMessage = `تعطل تنفيذ خادم الوكيل (${response.status}). تحقّق من إضافة GEMINI_API_KEY وسجلات Functions في Vercel.`;
+          }
           throw new Error(payload.error || fallbackMessage);
         }
 

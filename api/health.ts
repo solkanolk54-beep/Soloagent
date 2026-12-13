@@ -1,5 +1,4 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { hasConfiguredGeminiKey } from '../src/server/agentChatHandler';
 
 interface VercelApiResponse extends ServerResponse {
   status: (statusCode: number) => VercelApiResponse;
@@ -7,8 +6,11 @@ interface VercelApiResponse extends ServerResponse {
 }
 
 export default function handler(_req: IncomingMessage, res: VercelApiResponse) {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  const hasGeminiKey = Boolean(apiKey && apiKey !== 'MY_GEMINI_API_KEY');
   res.status(200).json({
     ok: true,
-    hasGeminiKey: hasConfiguredGeminiKey(),
+    runtime: 'vercel-serverless',
+    hasGeminiKey,
   });
 }
