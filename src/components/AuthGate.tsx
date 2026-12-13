@@ -1,4 +1,6 @@
-import { Lock, LogIn, ShieldCheck, Sparkles, UserCheck } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowLeft, Lock, LogIn, ShieldCheck, Sparkles, UserCheck } from 'lucide-react';
+import { HERO_IMAGE_PATH, MaqamLogoMark } from './BrandMark';
 
 interface AuthGateProps {
   onSignInGoogle: () => void;
@@ -8,46 +10,56 @@ interface AuthGateProps {
 }
 
 export function AuthGate({ onSignInGoogle, onEnterPreview, loading, error }: AuthGateProps) {
+  const [heroFailed, setHeroFailed] = useState(false);
+
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col justify-between">
-      <header className="w-full max-w-6xl mx-auto px-6 py-5 flex items-center justify-between gap-8 border-b border-slate-200 dark:border-slate-800">
-        <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0">
-          مَقام
-        </span>
-        <nav className="hidden sm:flex items-center gap-6 text-sm text-slate-600 dark:text-slate-400">
-          <span className="whitespace-nowrap shrink-0">مساحة خاصة</span>
-          <span className="whitespace-nowrap shrink-0">ذاكرة شخصية</span>
-          <span className="whitespace-nowrap shrink-0">إدارة المهام</span>
+    <div className="min-h-screen bg-[#f6f6f4] dark:bg-[#0b0d10] text-stone-900 dark:text-stone-100 flex flex-col justify-between">
+      <header className="w-full max-w-6xl mx-auto px-6 py-5 flex items-center justify-between gap-8 border-b border-stone-200/80 dark:border-white/[0.08]">
+        <div className="flex items-center gap-3 shrink-0">
+          <MaqamLogoMark className="w-9 h-9 shrink-0" />
+          <span className="text-xl font-bold tracking-tight text-stone-900 dark:text-white whitespace-nowrap shrink-0">
+            مَقام
+          </span>
+        </div>
+
+        <nav className="hidden md:flex items-center gap-7 text-sm text-stone-600 dark:text-stone-400">
+          <span className="whitespace-nowrap shrink-0">الوكيل الشخصي</span>
+          <span className="whitespace-nowrap shrink-0">الذاكرة الدائمة</span>
+          <span className="whitespace-nowrap shrink-0">المهام والأهداف</span>
+          <span className="whitespace-nowrap shrink-0">المفكرة الخاصة</span>
         </nav>
+
         <button
           type="button"
           onClick={onSignInGoogle}
           disabled={loading}
-          className="px-4 py-2 text-sm font-medium text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0"
+          className="px-4 py-2 text-xs font-medium text-white bg-emerald-800 hover:bg-emerald-900 dark:bg-emerald-700 dark:hover:bg-emerald-600 disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0"
         >
           {loading ? 'جاري التحقق...' : 'دخول آمن'}
         </button>
       </header>
 
-      <main className="flex-1 w-full max-w-5xl mx-auto px-6 py-12 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-        <div className="lg:col-span-7 space-y-6">
-          <p className="text-sm font-medium text-teal-700 dark:text-teal-400">
-            مساعدك الرقمي الشخصي · خاص بك وحدك
-          </p>
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-white leading-tight">
-            وكيل ذكي يعرف تفضيلاتك ويدير شؤونك اليومية بسرية تامة
-          </h1>
-          <p className="text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl">
-            مساحة موحدة تجمع بين المحادثة الذكية، الذاكرة الشخصية طويلة المدى، تنظيم المهام والأهداف،
-            والمفكرة الخاصة. كل بياناتك معزولة ومقيدة بحسابك الشخصي فقط.
-          </p>
+      <main className="flex-1 w-full max-w-6xl mx-auto px-6 py-10 lg:py-14 grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
+        <div className="lg:col-span-7 flex flex-col justify-center space-y-7">
+          <div className="space-y-4">
+            <p className="text-xs font-medium tracking-wide text-emerald-800 dark:text-emerald-400">
+              مَقام · مساحة شخصية معزولة يديرها soloagent
+            </p>
+            <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-stone-900 dark:text-white leading-[1.2]">
+              مساحتك الرقمية الخاصة، بذاكرة تعرفك ووكيل يعمل لك وحدك
+            </h1>
+            <p className="text-base text-stone-600 dark:text-stone-300 leading-relaxed max-w-xl">
+              بيئة هادئة ومنظمة تجمع بين المحادثة الذكية، الذاكرة الشخصية، إدارة المهام اليومية،
+              والمفكرة الخاصة — محمية بالكامل ومقيدة بحسابك الشخصي فقط.
+            </p>
+          </div>
 
-          <div className="flex flex-wrap items-center gap-3 pt-2">
+          <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={onSignInGoogle}
               disabled={loading}
-              className="inline-flex items-center justify-center gap-2.5 px-5 py-3 text-sm font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 text-sm font-semibold text-white bg-stone-900 hover:bg-stone-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 disabled:opacity-60 rounded-xl transition-all active:scale-[0.99] whitespace-nowrap shrink-0"
             >
               <LogIn className="w-4 h-4" />
               <span>{loading ? 'جاري تسجيل الدخول...' : 'تسجيل الدخول عبر Google'}</span>
@@ -57,87 +69,99 @@ export function AuthGate({ onSignInGoogle, onEnterPreview, loading, error }: Aut
               type="button"
               onClick={onEnterPreview}
               disabled={loading}
-              className="inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center gap-2 px-5 py-3.5 text-sm font-medium text-stone-700 dark:text-stone-200 bg-white dark:bg-[#13161b] border border-stone-300/90 dark:border-white/10 hover:bg-stone-100 dark:hover:bg-white/5 rounded-xl transition-colors whitespace-nowrap shrink-0"
             >
               <span>تجربة المعاينة المحلية</span>
+              <ArrowLeft className="w-4 h-4" />
             </button>
           </div>
 
           {error && (
             <div
               role="alert"
-              className="p-3.5 text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-lg"
+              className="p-3.5 text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-xl"
             >
               {error}
             </div>
           )}
+
+          <div className="pt-6 border-t border-stone-200/80 dark:border-white/[0.08] grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div className="flex items-start gap-3">
+              <Lock className="w-4 h-4 text-emerald-800 dark:text-emerald-400 shrink-0 mt-1" />
+              <div>
+                <h2 className="text-sm font-semibold text-stone-900 dark:text-white">عزل تام لبياناتك</h2>
+                <p className="text-xs text-stone-600 dark:text-stone-400 mt-1 leading-relaxed">
+                  قواعد أمان صارمة تقصر الوصول على حسابك الشخصي الموثّق فقط.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3">
+              <Sparkles className="w-4 h-4 text-emerald-800 dark:text-emerald-400 shrink-0 mt-1" />
+              <div>
+                <h2 className="text-sm font-semibold text-stone-900 dark:text-white">تنفيذ مباشر من الحوار</h2>
+                <p className="text-xs text-stone-600 dark:text-stone-400 mt-1 leading-relaxed">
+                  حفظ الذكريات، إضافة المهام، وتدوين الملاحظات تلقائيًا أثناء المحادثة.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3">
+              <UserCheck className="w-4 h-4 text-emerald-800 dark:text-emerald-400 shrink-0 mt-1" />
+              <div>
+                <h2 className="text-sm font-semibold text-stone-900 dark:text-white">شخصية على مقاسك</h2>
+                <p className="text-xs text-stone-600 dark:text-stone-400 mt-1 leading-relaxed">
+                  تحكم كامل في اسم الوكيل، أسلوب الحديث، اللهجة، وقواعده الثابتة.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3">
+              <ShieldCheck className="w-4 h-4 text-emerald-800 dark:text-emerald-400 shrink-0 mt-1" />
+              <div>
+                <h2 className="text-sm font-semibold text-stone-900 dark:text-white">حماية من الخادم</h2>
+                <p className="text-xs text-stone-600 dark:text-stone-400 mt-1 leading-relaxed">
+                  معالجة آمنة للذكاء الاصطناعي عبر الخادم مع إمكانية تصدير بياناتك.
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <div className="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-5">
-          <div className="space-y-1">
-            <h2 className="text-base font-semibold text-slate-900 dark:text-white">
-              ماذا يقدّم لك وكيلك؟
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              خصوصية كاملة · تخصيص دقيق · تنفيذ تلقائي
-            </p>
-          </div>
-
-          <div className="divide-y divide-slate-100 dark:divide-slate-800">
-            <div className="py-3.5 flex items-start gap-3">
-              <Lock className="w-5 h-5 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" />
-              <div>
-                <h3 className="text-sm font-medium text-slate-900 dark:text-slate-100">
-                  عزل تام لبياناتك
-                </h3>
-                <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
-                  قواعد وصول صارمة تضمن أنك الشخص الوحيد القادر على قراءة وتعديل ذاكرتك ومهامك وملاحظاتك.
-                </p>
+        <div className="lg:col-span-5 flex">
+          <div className="relative w-full min-h-[360px] lg:h-full rounded-2xl overflow-hidden border border-stone-200/80 dark:border-white/10 bg-stone-900">
+            {!heroFailed ? (
+              <img
+                src={HERO_IMAGE_PATH}
+                alt="مكتب هادئ يمثل مساحة مَقام الخاصة"
+                referrerPolicy="no-referrer"
+                onError={() => setHeroFailed(true)}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <div className="w-full h-full bg-gradient-to-br from-stone-900 via-stone-800 to-emerald-950 flex items-center justify-center p-8">
+                <MaqamLogoMark className="w-16 h-16 opacity-80" />
               </div>
-            </div>
+            )}
 
-            <div className="py-3.5 flex items-start gap-3">
-              <Sparkles className="w-5 h-5 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" />
-              <div>
-                <h3 className="text-sm font-medium text-slate-900 dark:text-slate-100">
-                  إدارة تلقائية من المحادثة
-                </h3>
-                <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
-                  اطلب منه تذكيرك بمهمة أو حفظ فكرة أو تذكر تفضيل شخصي، وسينفذ ذلك فورًا في سجلك.
-                </p>
-              </div>
-            </div>
-
-            <div className="py-3.5 flex items-start gap-3">
-              <UserCheck className="w-5 h-5 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" />
-              <div>
-                <h3 className="text-sm font-medium text-slate-900 dark:text-slate-100">
-                  شخصية وأسلوب على مقاسك
-                </h3>
-                <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
-                  خصّص اسم الوكيل، نبرة الحديث، اللهجة، وقواعده الدائمة بما يناسب نمط حياتك.
-                </p>
-              </div>
-            </div>
-
-            <div className="pt-3.5 flex items-start gap-3">
-              <ShieldCheck className="w-5 h-5 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" />
-              <div>
-                <h3 className="text-sm font-medium text-slate-900 dark:text-slate-100">
-                  مفاتيح الذكاء الاصطناعي محمية بالخادم
-                </h3>
-                <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
-                  جميع طلبات التحليل والمحادثة تمر عبر خادم آمن دون مشاركة بياناتك مع أي أطراف أخرى.
-                </p>
-              </div>
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent flex flex-col justify-end p-6 sm:p-8 text-white">
+              <p className="text-xs text-emerald-300 font-medium mb-1.5">
+                soloagent · مساعدك الشخصي
+              </p>
+              <p className="text-lg font-semibold leading-snug">
+                تركيز أعمق، ذاكرة لا تنسى تفاصيلك، وتنظيم يومي يليق بوقتك.
+              </p>
             </div>
           </div>
         </div>
       </main>
 
-      <footer className="w-full max-w-6xl mx-auto px-6 py-4 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between">
-        <span>مَقام</span>
-        <span>مساحة شخصية معزولة</span>
+      <footer className="w-full max-w-6xl mx-auto px-6 py-4 border-t border-stone-200/80 dark:border-white/[0.08] text-xs text-stone-500 dark:text-stone-400 flex items-center justify-between">
+        <span className="inline-flex items-center gap-2">
+          <MaqamLogoMark className="w-5 h-5 shrink-0" />
+          <span className="font-medium text-stone-700 dark:text-stone-300">مَقام</span>
+        </span>
+        <span>خصوصية كاملة · لك وحدك</span>
       </footer>
     </div>
   );

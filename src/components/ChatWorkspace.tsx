@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { CheckCircle2, MessageSquarePlus, Send, Trash2 } from 'lucide-react';
-import type { ChatMessage, Conversation } from '../domain/types';
+import { motion } from 'motion/react';
+import { CheckCircle2, CornerDownLeft, MessageSquarePlus, Send, Trash2 } from 'lucide-react';
+import type { ChatMessage, Conversation, PersonalStats } from '../domain/types';
+import { AgentEmblem } from './BrandMark';
 import { MarkdownMessage } from './MarkdownMessage';
 
 interface ChatWorkspaceProps {
   agentName: string;
   preferredCallName: string;
+  stats: PersonalStats;
   conversations: Conversation[];
   activeConversationId: string | null;
   messages: ChatMessage[];
@@ -17,13 +20,26 @@ interface ChatWorkspaceProps {
   onCreateConversation: () => Promise<void>;
   onDeleteConversation: (id: string) => Promise<void>;
   onSendMessage: (text: string) => Promise<void>;
+  onNavigateSection: (section: 'memories' | 'tasks' | 'notes') => void;
 }
 
 const QUICK_PROMPTS = [
-  'رتب لي أولويات يومي بناءً على مهامي الحالية',
-  'احفظ في ذاكرتك أنني أفضل العمل الهادئ صباحًا',
-  'أضف لي مهمة جديدة: مراجعة مصروفاتي الأسبوعية غدًا بأولوية عالية',
-  'لخّص لي كيف يمكنك مساعدتي في حياتي اليومية',
+  {
+    title: 'تخطيط اليوم',
+    text: 'رتب لي أولويات يومي بناءً على مهامي الحالية',
+  },
+  {
+    title: 'تحديث الذاكرة',
+    text: 'احفظ في ذاكرتك أنني أفضل العمل الهادئ صباحًا',
+  },
+  {
+    title: 'مهمة جديدة',
+    text: 'أضف لي مهمة جديدة: مراجعة مصروفاتي الأسبوعية غدًا بأولوية عالية',
+  },
+  {
+    title: 'مساعدة شاملة',
+    text: 'لخّص لي كيف يمكنك مساعدتي في حياتي اليومية',
+  },
 ];
 
 function formatTimeLabel(iso: string): string {
@@ -38,6 +54,7 @@ function formatTimeLabel(iso: string): string {
 export function ChatWorkspace({
   agentName,
   preferredCallName,
+  stats,
   conversations,
   activeConversationId,
   messages,
@@ -49,6 +66,7 @@ export function ChatWorkspace({
   onCreateConversation,
   onDeleteConversation,
   onSendMessage,
+  onNavigateSection,
 }: ChatWorkspaceProps) {
   const [input, setInput] = useState('');
   const endRef = useRef<HTMLDivElement | null>(null);
@@ -79,102 +97,149 @@ export function ChatWorkspace({
     }
   };
 
+  const openTasks = stats.pendingTasksCount + stats.inProgressTasksCount;
+
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 h-full lg:min-h-[600px]">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 h-full lg:min-h-[620px]">
       <section
         aria-label="سجل المحادثات"
-        className="lg:col-span-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 flex flex-col gap-3 max-h-[170px] lg:max-h-[calc(100vh-170px)]"
+        className="lg:col-span-3 bg-white dark:bg-[#12151b] border border-stone-200/90 dark:border-white/[0.08] rounded-2xl p-4 flex flex-col justify-between gap-4 max-h-[190px] lg:max-h-[calc(100vh-156px)]"
       >
-        <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
-          <h2 className="text-sm font-semibold text-slate-900 dark:text-white">المحادثات الخاصة</h2>
-          <button
-            type="button"
-            onClick={() => void onCreateConversation()}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/60 rounded-lg transition-colors whitespace-nowrap shrink-0"
-          >
-            <MessageSquarePlus className="w-3.5 h-3.5" />
-            <span>جديدة</span>
-          </button>
+        <div className="flex flex-col gap-3 min-h-0 flex-1">
+          <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-stone-100 dark:border-white/[0.06]">
+            <h2 className="text-sm font-semibold text-stone-900 dark:text-white">المحادثات</h2>
+            <button
+              type="button"
+              onClick={() => void onCreateConversation()}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 rounded-lg transition-colors whitespace-nowrap shrink-0"
+            >
+              <MessageSquarePlus className="w-3.5 h-3.5" />
+              <span>جديدة</span>
+            </button>
+          </div>
+
+          <div className="flex-1 overflow-y-auto space-y-1.5">
+            {conversations.length === 0 ? (
+              <p className="text-xs text-stone-500 dark:text-stone-400 py-4 text-center">
+                لا توجد محادثات بعد.
+              </p>
+            ) : (
+              conversations.map((conv) => {
+                const isActive = conv.id === activeConversationId;
+                return (
+                  <div
+                    key={conv.id}
+                    className={`group flex items-center justify-between gap-2 rounded-xl p-2.5 transition-colors ${
+                      isActive
+                        ? 'bg-stone-100 dark:bg-white/[0.08] text-stone-900 dark:text-white'
+                        : 'hover:bg-stone-50 dark:hover:bg-white/[0.04] text-stone-700 dark:text-stone-300'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => onSelectConversation(conv.id)}
+                      className="flex-1 text-right min-w-0"
+                    >
+                      <div className="text-sm font-medium truncate">{conv.title}</div>
+                      <div className="text-xs text-stone-500 dark:text-stone-400 truncate mt-0.5">
+                        {conv.lastMessagePreview || 'محادثة فارغة'}
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`حذف محادثة ${conv.title}`}
+                      onClick={() => void onDeleteConversation(conv.id)}
+                      className="p-1.5 text-stone-400 hover:text-red-600 dark:hover:text-red-400 opacity-70 group-hover:opacity-100 transition-colors shrink-0"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                );
+              })
+            )}
+          </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto space-y-1.5">
-          {conversations.length === 0 ? (
-            <p className="text-xs text-slate-500 dark:text-slate-400 py-4 text-center">
-              لا توجد محادثات محفوظة بعد. ابدأ بكتابة رسالتك.
-            </p>
-          ) : (
-            conversations.map((conv) => {
-              const isActive = conv.id === activeConversationId;
-              return (
-                <div
-                  key={conv.id}
-                  className={`group flex items-center justify-between gap-2 rounded-lg p-2.5 transition-colors ${
-                    isActive
-                      ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white'
-                      : 'hover:bg-slate-50 dark:hover:bg-slate-800/50 text-slate-700 dark:text-slate-300'
-                  }`}
-                >
-                  <button
-                    type="button"
-                    onClick={() => onSelectConversation(conv.id)}
-                    className="flex-1 text-right min-w-0"
-                  >
-                    <div className="text-sm font-medium truncate">{conv.title}</div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                      {conv.lastMessagePreview || 'محادثة فارغة'}
-                    </div>
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`حذف محادثة ${conv.title}`}
-                    onClick={() => void onDeleteConversation(conv.id)}
-                    className="p-1.5 text-slate-400 hover:text-red-600 dark:hover:text-red-400 opacity-70 group-hover:opacity-100 transition-colors shrink-0"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              );
-            })
-          )}
+        <div className="hidden lg:block pt-3 border-t border-stone-100 dark:border-white/[0.06] space-y-2">
+          <p className="text-xs font-medium text-stone-500 dark:text-stone-400">
+            سياق الوكيل النشط
+          </p>
+          <div className="space-y-1.5 text-xs tabular-nums">
+            <button
+              type="button"
+              onClick={() => onNavigateSection('memories')}
+              className="w-full flex items-center justify-between text-stone-700 dark:text-stone-300 hover:text-emerald-800 dark:hover:text-emerald-300 py-1 transition-colors"
+            >
+              <span>الذاكرة الشخصية</span>
+              <span className="font-semibold text-stone-900 dark:text-white">{stats.memoriesCount}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigateSection('tasks')}
+              className="w-full flex items-center justify-between text-stone-700 dark:text-stone-300 hover:text-emerald-800 dark:hover:text-emerald-300 py-1 transition-colors"
+            >
+              <span>المهام المفتوحة</span>
+              <span className="font-semibold text-stone-900 dark:text-white">{openTasks}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigateSection('notes')}
+              className="w-full flex items-center justify-between text-stone-700 dark:text-stone-300 hover:text-emerald-800 dark:hover:text-emerald-300 py-1 transition-colors"
+            >
+              <span>الملاحظات الخاصة</span>
+              <span className="font-semibold text-stone-900 dark:text-white">{stats.notesCount}</span>
+            </button>
+          </div>
         </div>
       </section>
 
       <section
         aria-label="مساحة الحوار مع الوكيل"
-        className="lg:col-span-9 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl flex flex-col min-h-[460px] lg:min-h-[540px] lg:max-h-[calc(100vh-170px)]"
+        className="lg:col-span-9 bg-white dark:bg-[#12151b] border border-stone-200/90 dark:border-white/[0.08] rounded-2xl flex flex-col min-h-[480px] lg:min-h-[560px] lg:max-h-[calc(100vh-156px)] overflow-hidden"
       >
-        <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">
-          <div>
-            <h2 className="text-base font-semibold text-slate-900 dark:text-white">{agentName}</h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              وكيلك الشخصي · متصل بذاكرتك ومهامك وملاحظاتك الخاصة
-            </p>
+        <div className="px-5 py-3.5 border-b border-stone-100 dark:border-white/[0.06] flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <AgentEmblem name={agentName} size="md" />
+            <div className="min-w-0">
+              <h2 className="text-base font-semibold text-stone-900 dark:text-white truncate">
+                {agentName}
+              </h2>
+              <p className="text-xs text-stone-500 dark:text-stone-400 truncate">
+                وكيلك الشخصي · متصل بذاكرتك ومهامك وملاحظاتك الخاصة
+              </p>
+            </div>
           </div>
-          <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap shrink-0">
+          <span className="text-xs text-stone-500 dark:text-stone-400 tabular-nums whitespace-nowrap shrink-0">
             {messages.length} رسالة
           </span>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-5 py-5 space-y-5">
+        <div className="flex-1 overflow-y-auto px-5 py-6 space-y-5">
           {messages.length === 0 ? (
-            <div className="py-10 max-w-xl mx-auto text-center space-y-5">
-              <div className="space-y-2">
-                <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
-                  أهلاً {preferredCallName || 'بك'}، كيف أساعدك اليوم؟
+            <div className="py-8 max-w-2xl mx-auto text-center space-y-6">
+              <div className="flex flex-col items-center space-y-3">
+                <AgentEmblem name={agentName} size="lg" />
+                <h3 className="text-xl font-semibold text-stone-900 dark:text-white">
+                  أهلاً {preferredCallName || 'بك'}، أنا {agentName}
                 </h3>
-                <p className="text-sm text-slate-600 dark:text-slate-400">
-                  يمكنني حفظ تفضيلاتك في الذاكرة، إنشاء مهامك وتحديثها، وتدوين ملاحظاتك الخاصة مباشرة من هنا.
+                <p className="text-sm text-stone-600 dark:text-stone-400 max-w-md leading-relaxed">
+                  مساحتك الخاصة لإدارة يومك، تذكّر تفاصيلك، وتنظيم أفكارك بهدوء وخصوصية تامة.
                 </p>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-right">
-                {QUICK_PROMPTS.map((prompt) => (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-right">
+                {QUICK_PROMPTS.map((item) => (
                   <button
-                    key={prompt}
+                    key={item.title}
                     type="button"
-                    onClick={() => void onSendMessage(prompt)}
-                    className="p-3 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-right transition-colors leading-relaxed"
+                    onClick={() => void onSendMessage(item.text)}
+                    className="group p-4 bg-stone-50/80 dark:bg-white/[0.03] hover:bg-stone-100 dark:hover:bg-white/[0.06] border border-stone-200/80 dark:border-white/[0.08] rounded-xl text-right transition-all hover:-translate-y-0.5 space-y-1"
                   >
-                    {prompt}
+                    <div className="text-xs font-semibold text-emerald-800 dark:text-emerald-400">
+                      {item.title}
+                    </div>
+                    <div className="text-xs text-stone-700 dark:text-stone-300 leading-relaxed">
+                      {item.text}
+                    </div>
                   </button>
                 ))}
               </div>
@@ -183,23 +248,29 @@ export function ChatWorkspace({
             messages.map((msg) => {
               const isUser = msg.role === 'user';
               return (
-                <div
+                <motion.div
                   key={msg.id}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
                   className={`flex flex-col ${isUser ? 'items-start' : 'items-end'}`}
                 >
                   <div
-                    className={`max-w-[88%] sm:max-w-[78%] rounded-xl px-4 py-3 ${
+                    className={`max-w-[90%] sm:max-w-[78%] rounded-2xl px-4 py-3.5 ${
                       isUser
-                        ? 'bg-teal-700 text-white'
-                        : 'bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100'
+                        ? 'bg-stone-900 dark:bg-emerald-800 text-white'
+                        : 'bg-stone-50/90 dark:bg-white/[0.04] border border-stone-200/80 dark:border-white/[0.08] text-stone-900 dark:text-stone-100'
                     }`}
                   >
                     <div
                       className={`text-xs mb-1.5 flex items-center gap-2 ${
-                        isUser ? 'text-teal-100' : 'text-slate-500 dark:text-slate-400'
+                        isUser ? 'text-stone-300 dark:text-emerald-100' : 'text-stone-500 dark:text-stone-400'
                       }`}
                     >
-                      <span className="font-medium">{isUser ? preferredCallName || 'أنت' : agentName}</span>
+                      {!isUser && <AgentEmblem name={agentName} size="sm" />}
+                      <span className="font-medium">
+                        {isUser ? preferredCallName || 'أنت' : agentName}
+                      </span>
                       <span aria-hidden="true">·</span>
                       <span className="tabular-nums">{formatTimeLabel(msg.createdAt)}</span>
                     </div>
@@ -211,21 +282,21 @@ export function ChatWorkspace({
                     )}
 
                     {msg.actionsSummary && (
-                      <div className="mt-3 pt-2.5 border-t border-slate-200 dark:border-slate-700 flex items-start gap-2 text-xs text-teal-800 dark:text-teal-300">
+                      <div className="mt-3 pt-2.5 border-t border-stone-200/80 dark:border-white/10 flex items-start gap-2 text-xs text-emerald-800 dark:text-emerald-300">
                         <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
                         <span>{msg.actionsSummary}</span>
                       </div>
                     )}
                   </div>
-                </div>
+                </motion.div>
               );
             })
           )}
 
           {sending && (
             <div className="flex items-end flex-col">
-              <div className="bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-600 dark:text-slate-300">
-                يقوم {agentName} بالتفكير وتنفيذ المطلوب...
+              <div className="bg-stone-50 dark:bg-white/[0.04] border border-stone-200/80 dark:border-white/[0.08] rounded-2xl px-4 py-3 text-sm text-stone-600 dark:text-stone-300">
+                يقوم {agentName} بالمعالجة وتنفيذ المطلوب...
               </div>
             </div>
           )}
@@ -233,17 +304,20 @@ export function ChatWorkspace({
           <div ref={endRef} />
         </div>
 
-        <div className="p-4 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
+        <div className="p-4 border-t border-stone-100 dark:border-white/[0.06] bg-stone-50/50 dark:bg-black/20 space-y-2.5">
           {error && (
             <div
               role="alert"
-              className="px-3.5 py-2.5 text-xs text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-lg"
+              className="px-3.5 py-2.5 text-xs text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-xl"
             >
               {error}
             </div>
           )}
 
-          <form onSubmit={(e) => void handleSubmit(e)} className="flex items-end gap-2.5">
+          <form
+            onSubmit={(e) => void handleSubmit(e)}
+            className="flex items-end gap-2.5 bg-white dark:bg-[#171b22] border border-stone-200 dark:border-white/10 rounded-2xl p-2 focus-within:ring-2 focus-within:ring-emerald-700/25 focus-within:border-emerald-700 transition-all"
+          >
             <div className="flex-1">
               <label htmlFor="agent-chat-input" className="sr-only">
                 اكتب رسالتك إلى وكيلك الشخصي
@@ -256,18 +330,24 @@ export function ChatWorkspace({
                 onKeyDown={handleKeyDown}
                 placeholder={`تحدث مع ${agentName} عن أي شيء يخصك...`}
                 maxLength={12000}
-                className="w-full resize-none rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-600"
+                className="w-full resize-none bg-transparent px-3 py-2 text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:outline-none"
               />
             </div>
-            <button
-              type="submit"
-              disabled={sending || !input.trim()}
-              aria-label="إرسال الرسالة"
-              className="inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-medium text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
-            >
-              <Send className="w-4 h-4" />
-              <span>إرسال</span>
-            </button>
+            <div className="flex items-center gap-2 shrink-0 pb-1 pl-1">
+              <span className="hidden sm:inline-flex items-center gap-1 text-[11px] text-stone-400">
+                <CornerDownLeft className="w-3 h-3" />
+                <span>Enter</span>
+              </span>
+              <button
+                type="submit"
+                disabled={sending || !input.trim()}
+                aria-label="إرسال الرسالة"
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-emerald-800 hover:bg-emerald-900 dark:bg-emerald-700 dark:hover:bg-emerald-600 disabled:opacity-45 rounded-xl transition-all active:scale-[0.98] whitespace-nowrap shrink-0"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>إرسال</span>
+              </button>
+            </div>
           </form>
         </div>
       </section>

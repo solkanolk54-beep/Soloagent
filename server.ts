@@ -28,7 +28,8 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT) || 3000;
-const MODEL_NAME = 'gemini-4-hydrogen';
+const PRIMARY_MODEL = 'gemini-4-hydrogen';
+const FALLBACK_MODELS = [PRIMARY_MODEL, 'gemini-3.5-flash-lite'] as const;
 
 const agentFunctionDeclarations: FunctionDeclaration[] = [
   {
@@ -137,6 +138,82 @@ function createGeminiClient(): GoogleGenAI | null {
   });
 }
 
+function isQuotaError(message: string): boolean {
+  return message.includes('RESOURCE_EXHAUSTED') || message.includes('"code":429') || message.includes(' 429 ');
+}
+
+function isDailyQuotaLimit(message: string): boolean {
+  return (
+    message.includes('GenerateRequestsPerDay') ||
+    message.includes('free_tier_requests') ||
+    /retryDelay["':\s]+\d{2,}s/.test(message)
+  );
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function generateWithFallback(
+  ai: GoogleGenAI,
+  params: {
+    contents: Content[];
+    systemInstruction: string;
+    activeModelIndex: { value: number };
+  },
+) {
+  let lastError: unknown;
+
+  for (let idx = params.activeModelIndex.value; idx < FALLBACK_MODELS.length; idx++) {
+    const model = FALLBACK_MODELS[idx];
+    const thinkingLevel = model === 'gemini-3.5-flash-lite' ? ThinkingLevel.MINIMAL : ThinkingLevel.LOW;
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const response = await ai.models.generateContent({
+          model,
+          contents: params.contents,
+          config: {
+            systemInstruction: params.systemInstruction,
+            thinkingConfig: { thinkingLevel },
+            tools: [{ functionDeclarations: agentFunctionDeclarations }],
+          },
+        });
+        params.activeModelIndex.value = idx;
+        return response;
+      } catch (err) {
+        lastError = err;
+        const msg = err instanceof Error ? err.message : String(err);
+
+        if (isQuotaError(msg)) {
+          // If daily free-tier quota is exhausted for this model, switch immediately to fallback model
+          if (isDailyQuotaLimit(msg)) {
+            break;
+          }
+          // Transient RPM limit: brief backoff before retrying same model once
+          if (attempt === 0) {
+            await sleep(1200);
+            continue;
+          }
+          break;
+        }
+
+        if (msg.includes('UNAVAILABLE') || msg.includes('503')) {
+          if (attempt === 0) {
+            await sleep(800);
+            continue;
+          }
+          break;
+        }
+
+        throw err;
+      }
+    }
+  }
+
+  throw lastError;
+}
+
 function executeToolInSnapshot(mutation: AgentMutation): Record<string, unknown> {
   switch (mutation.type) {
     case 'save_memory':
@@ -229,23 +306,21 @@ async function startServer() {
 
       const mutations: AgentMutation[] = [];
       let replyText = '';
+      const activeModelIndex = { value: 0 };
 
-      for (let round = 0; round < 3; round++) {
-        const response = await ai.models.generateContent({
-          model: MODEL_NAME,
+      for (let round = 0; round < 2; round++) {
+        const response = await generateWithFallback(ai, {
           contents,
-          config: {
-            systemInstruction,
-            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-            tools: [{ functionDeclarations: agentFunctionDeclarations }],
-          },
+          systemInstruction,
+          activeModelIndex,
         });
 
         const candidateContent = response.candidates?.[0]?.content;
         const functionCalls = response.functionCalls ?? [];
+        const candidateText = (response.text ?? '').trim();
 
         if (functionCalls.length === 0) {
-          replyText = (response.text ?? '').trim();
+          replyText = candidateText;
           break;
         }
 
@@ -274,6 +349,12 @@ async function startServer() {
           });
         }
 
+        // Conserve API quota when the model already provided reply prose alongside tool calls
+        if (candidateText) {
+          replyText = candidateText;
+          break;
+        }
+
         contents.push({
           role: 'user',
           parts: functionResponseParts,
@@ -293,20 +374,30 @@ async function startServer() {
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      console.error('Gemini Agent Error:', message);
 
       if (message.includes('API_KEY_INVALID') || message.includes('PERMISSION_DENIED') || message.includes('403')) {
+        console.warn('Gemini API authorization error:', message);
         res.status(403).json({
           error: 'تعذر التحقق من صلاحية مفتاح Gemini API. يرجى مراجعة الإعدادات في Settings > Secrets.',
         });
         return;
       }
-      if (message.includes('RESOURCE_EXHAUSTED') || message.includes('429')) {
+      if (isQuotaError(message)) {
+        console.warn('Gemini API quota exhausted across configured models.');
         res.status(429).json({
-          error: 'تم تجاوز حد الاستخدام المؤقت للخدمة. حاول مرة أخرى بعد قليل أو راجع إعدادات الحساب في Settings > Secrets.',
+          error:
+            'تم بلوغ حد الاستخدام اليومي المجاني لواجهة Gemini API حاليًا. يمكنك الترقية إلى خطة مدفوعة عبر Settings > Secrets أو المحاولة مجددًا لاحقًا.',
         });
         return;
       }
+      if (message.includes('NOT_FOUND') || message.includes('404')) {
+        console.error('Gemini model not found error:', message);
+        res.status(502).json({
+          error: 'النموذج المحدد غير متاح حاليًا. يرجى المحاولة مرة أخرى.',
+        });
+        return;
+      }
+      console.error('Gemini Agent Error:', message);
       res.status(500).json({
         error: 'حدث خطأ أثناء معالجة طلبك. يرجى المحاولة مرة أخرى.',
       });

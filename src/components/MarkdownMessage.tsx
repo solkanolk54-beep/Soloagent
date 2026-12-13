@@ -5,7 +5,7 @@ function renderInlineFormatting(text: string): ReactNode[] {
   return parts.map((part, idx) => {
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
       return (
-        <strong key={idx} className="font-semibold text-slate-900 dark:text-white">
+        <strong key={idx} className="font-semibold text-stone-900 dark:text-white">
           {part.slice(2, -2)}
         </strong>
       );
@@ -14,7 +14,7 @@ function renderInlineFormatting(text: string): ReactNode[] {
       return (
         <code
           key={idx}
-          className="px-1.5 py-0.5 text-xs font-mono bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded"
+          className="px-1.5 py-0.5 text-xs font-mono bg-stone-100 dark:bg-white/[0.08] text-stone-800 dark:text-stone-200 rounded"
         >
           {part.slice(1, -1)}
         </code>
@@ -72,7 +72,7 @@ export function MarkdownMessage({ content }: { content: string }) {
           <pre
             key={`code-${index}`}
             dir="ltr"
-            className="my-2 p-3 text-xs font-mono bg-slate-900 text-slate-100 rounded-lg overflow-x-auto"
+            className="my-2 p-3 text-xs font-mono bg-[#0b0d10] text-stone-100 border border-white/[0.08] rounded-xl overflow-x-auto"
           >
             <code>{codeLines.join('\n')}</code>
           </pre>,
@@ -97,7 +97,7 @@ export function MarkdownMessage({ content }: { content: string }) {
     if (trimmed.startsWith('### ')) {
       flushLists(`h3-${index}`);
       blocks.push(
-        <h4 key={`h3-${index}`} className="text-sm font-semibold text-slate-900 dark:text-white mt-3 mb-1">
+        <h4 key={`h3-${index}`} className="text-sm font-semibold text-stone-900 dark:text-white mt-3 mb-1">
           {renderInlineFormatting(trimmed.slice(4))}
         </h4>,
       );
@@ -108,7 +108,7 @@ export function MarkdownMessage({ content }: { content: string }) {
       flushLists(`h2-${index}`);
       const headingText = trimmed.replace(/^#{1,3}\s+/, '');
       blocks.push(
-        <h3 key={`h2-${index}`} className="text-base font-semibold text-slate-900 dark:text-white mt-3 mb-1">
+        <h3 key={`h2-${index}`} className="text-base font-semibold text-stone-900 dark:text-white mt-3 mb-1">
           {renderInlineFormatting(headingText)}
         </h3>,
       );
@@ -142,12 +142,12 @@ export function MarkdownMessage({ content }: { content: string }) {
       <pre
         key="code-end"
         dir="ltr"
-        className="my-2 p-3 text-xs font-mono bg-slate-900 text-slate-100 rounded-lg overflow-x-auto"
+        className="my-2 p-3 text-xs font-mono bg-[#0b0d10] text-stone-100 border border-white/[0.08] rounded-xl overflow-x-auto"
       >
         <code>{codeLines.join('\n')}</code>
       </pre>,
     );
   }
 
-  return <div className="text-sm text-slate-800 dark:text-slate-200 space-y-1">{blocks}</div>;
+  return <div className="text-sm text-stone-800 dark:text-stone-200 space-y-1">{blocks}</div>;
 }

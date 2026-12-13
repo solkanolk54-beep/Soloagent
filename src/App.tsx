@@ -12,8 +12,10 @@ import {
   Sun,
   X,
 } from 'lucide-react';
+import { motion, MotionConfig } from 'motion/react';
 import { AuthGate } from './components/AuthGate';
 import { AgentSettingsView } from './components/AgentSettingsView';
+import { MaqamLogoMark } from './components/BrandMark';
 import { ChatWorkspace } from './components/ChatWorkspace';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { MemoryVaultView } from './components/MemoryVaultView';
@@ -424,11 +426,16 @@ function AppContent() {
           }),
         });
 
-        const payload = (await response.json()) as {
+        let payload: {
           reply?: string;
           mutations?: AgentMutation[];
           error?: string;
-        };
+        } = {};
+        try {
+          payload = (await response.json()) as typeof payload;
+        } catch {
+          payload = {};
+        }
 
         if (!response.ok) {
           throw new Error(payload.error || 'تعذر الحصول على رد من الوكيل.');
@@ -718,8 +725,9 @@ function AppContent() {
 
   if (!authReady && !isPreviewMode) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center text-sm text-slate-600 dark:text-slate-400">
-        جاري تهيئة مساحتك الخاصة...
+      <div className="min-h-screen bg-[#f6f6f4] dark:bg-[#0b0d10] flex flex-col items-center justify-center gap-3 text-sm text-stone-600 dark:text-stone-400">
+        <MaqamLogoMark className="w-8 h-8 text-emerald-800 dark:text-emerald-400" />
+        <span>جاري تهيئة مساحتك الخاصة...</span>
       </div>
     );
   }
@@ -737,8 +745,9 @@ function AppContent() {
 
   if (!profile) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center text-sm text-slate-600 dark:text-slate-400">
-        جاري تحميل ملفك الشخصي...
+      <div className="min-h-screen bg-[#f6f6f4] dark:bg-[#0b0d10] flex flex-col items-center justify-center gap-3 text-sm text-stone-600 dark:text-stone-400">
+        <MaqamLogoMark className="w-8 h-8 text-emerald-800 dark:text-emerald-400" />
+        <span>جاري تحميل ملفك الشخصي...</span>
       </div>
     );
   }
@@ -747,235 +756,248 @@ function AppContent() {
   const openTasksTotal = stats.pendingTasksCount + stats.inProgressTasksCount;
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex">
-      {mobileMenuOpen && (
-        <div
-          className="fixed inset-0 z-30 bg-black/40 lg:hidden"
-          onClick={() => setMobileMenuOpen(false)}
-          aria-hidden="true"
-        />
-      )}
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen bg-[#f6f6f4] dark:bg-[#0b0d10] text-stone-900 dark:text-stone-100 flex">
+        {mobileMenuOpen && (
+          <div
+            className="fixed inset-0 z-30 bg-black/45 backdrop-blur-[2px] lg:hidden"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-hidden="true"
+          />
+        )}
 
-      <aside
-        aria-label="التنقل الرئيسي"
-        className={`fixed lg:static inset-y-0 right-0 z-40 w-[264px] bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 flex flex-col justify-between transition-transform duration-200 lg:translate-x-0 ${
-          mobileMenuOpen ? 'translate-x-0' : 'translate-x-full'
-        }`}
-      >
-        <div className="p-5 space-y-6">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0">
-              مَقام
-            </span>
-            <button
-              type="button"
-              aria-label="إغلاق القائمة"
-              onClick={() => setMobileMenuOpen(false)}
-              className="p-1.5 text-slate-500 hover:text-slate-900 dark:hover:text-white lg:hidden"
-            >
-              <X className="w-5 h-5" />
-            </button>
+        <aside
+          aria-label="التنقل الرئيسي"
+          className={`fixed lg:static inset-y-0 right-0 z-40 w-[268px] bg-white dark:bg-[#12151b] border-l border-stone-200/90 dark:border-white/[0.08] flex flex-col justify-between transition-transform duration-200 lg:translate-x-0 ${
+            mobileMenuOpen ? 'translate-x-0' : 'translate-x-full'
+          }`}
+        >
+          <div className="p-5 space-y-6">
+            <div className="flex items-center justify-between gap-2 pb-4 border-b border-stone-100 dark:border-white/[0.06]">
+              <div className="flex items-center gap-3 min-w-0">
+                <MaqamLogoMark className="w-9 h-9 shrink-0" />
+                <div className="min-w-0">
+                  <span className="block text-base font-bold tracking-tight text-stone-900 dark:text-white leading-none whitespace-nowrap">
+                    مَقام
+                  </span>
+                  <span className="block text-[11px] text-stone-500 dark:text-stone-400 mt-1 truncate">
+                    {profile.agentName}
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="إغلاق القائمة"
+                onClick={() => setMobileMenuOpen(false)}
+                className="p-1.5 text-stone-500 hover:text-stone-900 dark:hover:text-white rounded-lg hover:bg-stone-100 dark:hover:bg-white/[0.06] lg:hidden"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <nav className="space-y-1">
+              {NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const isActive = activeSection === item.id;
+                const badgeCount =
+                  item.id === 'memories'
+                    ? stats.memoriesCount
+                    : item.id === 'tasks'
+                      ? openTasksTotal
+                      : item.id === 'notes'
+                        ? stats.notesCount
+                        : null;
+
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveSection(item.id);
+                      setMobileMenuOpen(false);
+                    }}
+                    className={`w-full flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm font-medium rounded-xl transition-colors whitespace-nowrap shrink-0 ${
+                      isActive
+                        ? 'bg-emerald-800 dark:bg-emerald-700 text-white'
+                        : 'text-stone-700 dark:text-stone-300 hover:bg-stone-100/80 dark:hover:bg-white/[0.05]'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Icon className="w-4 h-4 shrink-0" />
+                      <span>{item.label}</span>
+                    </span>
+                    {badgeCount !== null && (
+                      <span
+                        className={`text-xs tabular-nums ${
+                          isActive ? 'text-emerald-100' : 'text-stone-500 dark:text-stone-400'
+                        }`}
+                      >
+                        {badgeCount}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
           </div>
 
-          <nav className="space-y-1">
-            {NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const isActive = activeSection === item.id;
-              const badgeCount =
-                item.id === 'memories'
-                  ? stats.memoriesCount
-                  : item.id === 'tasks'
-                    ? openTasksTotal
-                    : item.id === 'notes'
-                      ? stats.notesCount
-                      : null;
+          <div className="p-5 border-t border-stone-100 dark:border-white/[0.06] space-y-3.5">
+            <div className="space-y-0.5">
+              <p className="text-sm font-medium text-stone-900 dark:text-white truncate">
+                {profile.displayName}
+              </p>
+              <p className="text-xs text-stone-500 dark:text-stone-400 truncate">
+                {isPreviewMode ? 'معاينة محلية بدون مزامنة' : profile.email}
+              </p>
+            </div>
 
-              return (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setDarkMode(!darkMode)}
+                aria-label={darkMode ? 'التبديل إلى الوضع النهاري' : 'التبديل إلى الوضع الليلي'}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-stone-700 dark:text-stone-200 bg-stone-100 dark:bg-white/[0.06] hover:bg-stone-200/80 dark:hover:bg-white/[0.1] rounded-xl transition-colors whitespace-nowrap shrink-0"
+              >
+                {darkMode ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+                <span>{darkMode ? 'نهاري' : 'ليلي'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void handleSignOut()}
+                aria-label="تسجيل الخروج"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-stone-700 dark:text-stone-200 bg-stone-100 dark:bg-white/[0.06] hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950/50 dark:hover:text-red-300 rounded-xl transition-colors whitespace-nowrap shrink-0"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>خروج</span>
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        <div className="flex-1 flex flex-col min-w-0">
+          <header className="sticky top-0 z-20 backdrop-blur-md bg-white/85 dark:bg-[#12151b]/85 border-b border-stone-200/90 dark:border-white/[0.08] px-5 sm:px-8 py-3.5 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <button
+                type="button"
+                aria-label="فتح قائمة التنقل"
+                onClick={() => setMobileMenuOpen(true)}
+                className="p-2 -mr-2 text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white rounded-lg hover:bg-stone-100 dark:hover:bg-white/[0.06] lg:hidden"
+              >
+                <Menu className="w-5 h-5" />
+              </button>
+              <MaqamLogoMark className="w-7 h-7 shrink-0 lg:hidden" />
+              <h1 className="text-base sm:text-lg font-semibold text-stone-900 dark:text-white truncate">
+                {SECTION_TITLES[activeSection]}
+              </h1>
+            </div>
+
+            <div className="hidden md:flex items-center gap-5 text-xs text-stone-500 dark:text-stone-400">
+              {(['chat', 'memories', 'tasks', 'notes'] as const).map((sec) => (
                 <button
-                  key={item.id}
+                  key={sec}
                   type="button"
-                  onClick={() => {
-                    setActiveSection(item.id);
-                    setMobileMenuOpen(false);
-                  }}
-                  className={`w-full flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
-                    isActive
-                      ? 'bg-teal-700 text-white'
-                      : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  onClick={() => setActiveSection(sec)}
+                  className={`transition-colors whitespace-nowrap shrink-0 ${
+                    activeSection === sec
+                      ? 'font-semibold text-emerald-800 dark:text-emerald-400'
+                      : 'hover:text-stone-900 dark:hover:text-white'
                   }`}
                 >
-                  <span className="flex items-center gap-2.5">
-                    <Icon className="w-4 h-4 shrink-0" />
-                    <span>{item.label}</span>
-                  </span>
-                  {badgeCount !== null && (
-                    <span
-                      className={`text-xs tabular-nums ${
-                        isActive ? 'text-teal-100' : 'text-slate-500 dark:text-slate-400'
-                      }`}
-                    >
-                      {badgeCount}
-                    </span>
-                  )}
+                  {sec === 'chat'
+                    ? 'المحادثة'
+                    : sec === 'memories'
+                      ? 'الذاكرة'
+                      : sec === 'tasks'
+                        ? 'المهام'
+                        : 'المفكرة'}
                 </button>
-              );
-            })}
-          </nav>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setActiveSection('chat');
+                void handleCreateConversation();
+              }}
+              className="px-4 py-2 text-xs font-medium text-white bg-emerald-800 hover:bg-emerald-900 dark:bg-emerald-700 dark:hover:bg-emerald-600 rounded-xl transition-colors whitespace-nowrap shrink-0"
+            >
+              محادثة جديدة
+            </button>
+          </header>
+
+          <main className="flex-1 p-5 sm:p-7 max-w-7xl w-full mx-auto">
+            <motion.div
+              key={activeSection}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.18, ease: 'easeOut' }}
+              className="h-full"
+            >
+              {activeSection === 'chat' && (
+                <ChatWorkspace
+                  agentName={profile.agentName}
+                  preferredCallName={profile.preferredCallName}
+                  stats={stats}
+                  conversations={conversations}
+                  activeConversationId={activeConversationId}
+                  messages={messages}
+                  sending={chatSending}
+                  error={chatError}
+                  prefillPrompt={prefillPrompt}
+                  onConsumePrefill={() => setPrefillPrompt(null)}
+                  onSelectConversation={setActiveConversationId}
+                  onCreateConversation={handleCreateConversation}
+                  onDeleteConversation={handleDeleteConversation}
+                  onSendMessage={handleSendMessage}
+                  onNavigateSection={(sec) => setActiveSection(sec)}
+                />
+              )}
+
+              {activeSection === 'memories' && (
+                <MemoryVaultView
+                  memories={memories}
+                  onCreateMemory={handleCreateMemory}
+                  onUpdateMemory={handleUpdateMemory}
+                  onDeleteMemory={handleDeleteMemory}
+                />
+              )}
+
+              {activeSection === 'tasks' && (
+                <TasksWorkspaceView
+                  tasks={tasks}
+                  onCreateTask={handleCreateTask}
+                  onUpdateTaskStatus={handleUpdateTaskStatus}
+                  onDeleteTask={handleDeleteTask}
+                />
+              )}
+
+              {activeSection === 'notes' && (
+                <NotesVaultView
+                  notes={notes}
+                  onCreateNote={handleCreateNote}
+                  onUpdateNote={handleUpdateNote}
+                  onDeleteNote={handleDeleteNote}
+                  onAskAgentAboutNote={handleAskAgentAboutNote}
+                />
+              )}
+
+              {activeSection === 'settings' && (
+                <AgentSettingsView
+                  profile={profile}
+                  memories={memories}
+                  tasks={tasks}
+                  notes={notes}
+                  isPreviewMode={isPreviewMode}
+                  onSaveSettings={handleSaveSettings}
+                />
+              )}
+            </motion.div>
+          </main>
         </div>
-
-        <div className="p-5 border-t border-slate-200 dark:border-slate-800 space-y-3">
-          <div className="space-y-0.5">
-            <p className="text-sm font-medium text-slate-900 dark:text-white truncate">
-              {profile.displayName}
-            </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-              {isPreviewMode ? 'معاينة محلية بدون مزامنة' : profile.email}
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setDarkMode(!darkMode)}
-              aria-label={darkMode ? 'التبديل إلى الوضع النهاري' : 'التبديل إلى الوضع الليلي'}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors whitespace-nowrap shrink-0"
-            >
-              {darkMode ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-              <span>{darkMode ? 'نهاري' : 'ليلي'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => void handleSignOut()}
-              aria-label="تسجيل الخروج"
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950/50 dark:hover:text-red-300 rounded-lg transition-colors whitespace-nowrap shrink-0"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span>خروج</span>
-            </button>
-          </div>
-        </div>
-      </aside>
-
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-5 sm:px-8 py-4 flex items-center justify-between gap-6">
-          <div className="flex items-center gap-3 min-w-0">
-            <button
-              type="button"
-              aria-label="فتح قائمة التنقل"
-              onClick={() => setMobileMenuOpen(true)}
-              className="p-2 -mr-2 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white lg:hidden"
-            >
-              <Menu className="w-5 h-5" />
-            </button>
-            <h1 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-white truncate">
-              {SECTION_TITLES[activeSection]}
-            </h1>
-          </div>
-
-          <div className="hidden md:flex items-center gap-5 text-xs text-slate-500 dark:text-slate-400">
-            <button
-              type="button"
-              onClick={() => setActiveSection('chat')}
-              className="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
-            >
-              المحادثة
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveSection('memories')}
-              className="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
-            >
-              الذاكرة
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveSection('tasks')}
-              className="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
-            >
-              المهام
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveSection('notes')}
-              className="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
-            >
-              المفكرة
-            </button>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              setActiveSection('chat');
-              void handleCreateConversation();
-            }}
-            className="px-4 py-2 text-xs font-medium text-white bg-teal-700 hover:bg-teal-800 rounded-lg transition-colors whitespace-nowrap shrink-0"
-          >
-            محادثة جديدة
-          </button>
-        </header>
-
-        <main className="flex-1 p-5 sm:p-7 max-w-7xl w-full mx-auto">
-          {activeSection === 'chat' && (
-            <ChatWorkspace
-              agentName={profile.agentName}
-              preferredCallName={profile.preferredCallName}
-              conversations={conversations}
-              activeConversationId={activeConversationId}
-              messages={messages}
-              sending={chatSending}
-              error={chatError}
-              prefillPrompt={prefillPrompt}
-              onConsumePrefill={() => setPrefillPrompt(null)}
-              onSelectConversation={setActiveConversationId}
-              onCreateConversation={handleCreateConversation}
-              onDeleteConversation={handleDeleteConversation}
-              onSendMessage={handleSendMessage}
-            />
-          )}
-
-          {activeSection === 'memories' && (
-            <MemoryVaultView
-              memories={memories}
-              onCreateMemory={handleCreateMemory}
-              onUpdateMemory={handleUpdateMemory}
-              onDeleteMemory={handleDeleteMemory}
-            />
-          )}
-
-          {activeSection === 'tasks' && (
-            <TasksWorkspaceView
-              tasks={tasks}
-              onCreateTask={handleCreateTask}
-              onUpdateTaskStatus={handleUpdateTaskStatus}
-              onDeleteTask={handleDeleteTask}
-            />
-          )}
-
-          {activeSection === 'notes' && (
-            <NotesVaultView
-              notes={notes}
-              onCreateNote={handleCreateNote}
-              onUpdateNote={handleUpdateNote}
-              onDeleteNote={handleDeleteNote}
-              onAskAgentAboutNote={handleAskAgentAboutNote}
-            />
-          )}
-
-          {activeSection === 'settings' && (
-            <AgentSettingsView
-              profile={profile}
-              memories={memories}
-              tasks={tasks}
-              notes={notes}
-              isPreviewMode={isPreviewMode}
-              onSaveSettings={handleSaveSettings}
-            />
-          )}
-        </main>
       </div>
-    </div>
+    </MotionConfig>
   );
 }
 
